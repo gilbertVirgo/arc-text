@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arc Text Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 2.5em;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: start;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: 600;
+            color: #555;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        button {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        .canvas-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        canvas {
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            max-width: 100%;
+            height: auto;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .info {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .info strong {
+            color: #333;
+        }
+
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌈 Arc Text Generator</h1>
+        
+        <div class="content">
+            <div class="controls">
+                <div class="input-group">
+                    <label for="text">Text</label>
+                    <input type="text" id="text" placeholder="Enter your text here" value="HELLO WORLD">
+                </div>
+
+                <div class="input-group">
+                    <label for="fontSize">Font Size (px)</label>
+                    <input type="number" id="fontSize" min="10" max="500" value="80">
+                </div>
+
+                <div class="input-group">
+                    <label for="startAngle">Start Angle (degrees)</label>
+                    <input type="number" id="startAngle" min="-360" max="360" value="180">
+                </div>
+
+                <div class="input-group">
+                    <label for="endAngle">End Angle (degrees)</label>
+                    <input type="number" id="endAngle" min="-360" max="360" value="360">
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-primary" onclick="drawArcText()">Draw Text</button>
+                    <button class="btn-secondary" onclick="downloadCanvas()">Download</button>
+                </div>
+
+                <div class="info">
+                    <strong>Tips:</strong><br>
+                    • Angles are in degrees (0° = right, 90° = bottom, 180° = left, 270° = top)<br>
+                    • Start angle: where the text begins<br>
+                    • End angle: where the text ends<br>
+                    • Canvas size: 1080 x 1080 pixels
+                </div>
+            </div>
+
+            <div class="canvas-container">
+                <canvas id="canvas" width="1080" height="1080"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize canvas
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Draw initial text
+        window.addEventListener('DOMContentLoaded', () => {
+            drawArcText();
+        });
+
+        // Also draw when user presses Enter in any input field
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    drawArcText();
+                }
+            });
+        });
+
+        function drawArcText() {
+            // Get input values
+            const text = document.getElementById('text').value;
+            const fontSize = parseInt(document.getElementById('fontSize').value);
+            const startAngleDeg = parseFloat(document.getElementById('startAngle').value);
+            const endAngleDeg = parseFloat(document.getElementById('endAngle').value);
+
+            // Convert degrees to radians
+            const startAngle = (startAngleDeg * Math.PI) / 180;
+            const endAngle = (endAngleDeg * Math.PI) / 180;
+
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Fill with white background
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Set up text properties
+            ctx.font = `${fontSize}px Arial`;
+            ctx.fillStyle = 'black';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            // Calculate center of canvas
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+
+            // Calculate radius based on canvas size and font size
+            const radius = Math.min(canvas.width, canvas.height) / 2.5;
+
+            // Calculate angle range
+            const angleRange = endAngle - startAngle;
+
+            // If text is empty, just return
+            if (!text) {
+                return;
+            }
+
+            // Calculate angle step per character
+            const angleStep = angleRange / (text.length - 1 || 1);
+
+            // Draw each character along the arc
+            for (let i = 0; i < text.length; i++) {
+                const char = text[i];
+                const angle = startAngle + (angleStep * i);
+
+                // Calculate position for this character
+                const x = centerX + radius * Math.cos(angle);
+                const y = centerY + radius * Math.sin(angle);
+
+                // Save context state
+                ctx.save();
+
+                // Translate to character position
+                ctx.translate(x, y);
+
+                // Rotate to align with arc (perpendicular to radius)
+                ctx.rotate(angle + Math.PI / 2);
+
+                // Draw the character
+                ctx.fillText(char, 0, 0);
+
+                // Restore context state
+                ctx.restore();
+            }
+
+            // Draw center point for reference (optional - can be removed)
+            ctx.fillStyle = 'rgba(102, 126, 234, 0.5)';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw arc path for reference (optional - can be removed)
+            ctx.strokeStyle = 'rgba(102, 126, 234, 0.3)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+            ctx.stroke();
+        }
+
+        function downloadCanvas() {
+            // Create a link element
+            const link = document.createElement('a');
+            
+            // Set the download filename
+            const text = document.getElementById('text').value || 'arc-text';
+            const filename = text.substring(0, 20).replace(/[^a-z0-9]/gi, '_').toLowerCase();
+            link.download = `${filename}_${Date.now()}.png`;
+            
+            // Convert canvas to blob and create object URL
+            canvas.toBlob((blob) => {
+                const url = URL.createObjectURL(blob);
+                link.href = url;
+                
+                // Trigger download
+                link.click();
+                
+                // Clean up
+                URL.revokeObjectURL(url);
+            });
+        }
+    </script>
+</body>
+</html>
